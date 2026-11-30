@@ -1,7 +1,8 @@
 import {
-  completeRoom, createRoom, drawPresent, joinRoom, newRoom, photoUrlPattern, randomId, readRoom, submitPresent, unlockRoom,
+  completeRoom, createRoom, drawPresent, joinRoom, newRoom, randomId, readRoom, submitPresent, unlockRoom,
 } from "./secret-santa-room.js";
 import { translate } from "./secret-santa-i18n.js";
+import { prepareImage, uploadPhoto } from "./secret-santa-images.js";
 
 const $ = id => document.getElementById(id);
 const languagePicker = $("santa-language");
@@ -33,13 +34,6 @@ const unwrappingMessage = $("unwrapping-message");
 const notice = $("santa-message");
 const copyStatus = $("copy-status");
 const languageKey = "secret-santa-language";
-
-const uploadEndpoint = "https://litterbox.catbox.moe/resources/internals/api.php";
-const maxImageSize = 10 * 1024 * 1024;
-const imageFormats = new Map([
-  ["jpg", "image/jpeg"], ["jpeg", "image/jpeg"], ["png", "image/png"],
-  ["webp", "image/webp"], ["gif", "image/gif"], ["avif", "image/avif"],
-]);
 
 let room;
 let createdRoom;
@@ -80,79 +74,6 @@ function applyLanguage() {
   notifyCopy(copyStatusText);
   const fallback = $("invite-fallback");
   if (createdRoom && !fallback.hidden) fallback.value = roomInvite(createdRoom.code);
-}
-
-async function uploadPhoto(file, filename) {
-  const form = new FormData();
-  form.set("reqtype", "fileupload");
-  form.set("time", "24h");
-  form.set("fileToUpload", file, filename);
-  let response;
-  try {
-    response = await fetch(uploadEndpoint, { method: "POST", body: form, signal: AbortSignal.timeout(45000) });
-  } catch {
-    throw new Error("Could not reach Litterbox. Please try uploading again.");
-  }
-  const url = (await response.text()).trim();
-  if (!response.ok || !photoUrlPattern.test(url)) throw new Error("Litterbox did not accept the upload. Please try again.");
-  return url;
-}
-
-async function resizedJpeg(image) {
-  const width = image.naturalWidth ?? image.width;
-  const height = image.naturalHeight ?? image.height;
-  const scale = Math.min(1, 2400 / Math.max(width, height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(width * scale));
-  canvas.height = Math.max(1, Math.round(height * scale));
-  const context = canvas.getContext("2d", { alpha: false });
-  context.fillStyle = "#fff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  const photoFile = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", .88));
-  if (!photoFile) throw new Error("Photo encoding failed.");
-  return { photoFile, extension: "jpg" };
-}
-
-async function prepareImage(file) {
-  if (!file?.size) throw new Error("Choose a gift photo.");
-  if (file.size > maxImageSize) throw new Error("Choose a photo smaller than 10 MB.");
-  const extension = file.name.split(".").at(-1).toLowerCase();
-  const mime = ["image/jpg", "image/pjpeg"].includes(file.type) ? "image/jpeg" : file.type;
-  const isHeic = ["heic", "heif"].includes(extension) || /^image\/hei[cf](?:-sequence)?$/.test(mime);
-  const format = [...imageFormats].find(([, type]) => type === mime);
-  if (format && !isHeic) {
-    const photoFile = mime === file.type ? file : file.slice(0, file.size, mime);
-    return { photoFile, extension: format[0] };
-  }
-  if (imageFormats.has(extension) && ["", "application/octet-stream"].includes(file.type)) {
-    return { photoFile: file.slice(0, file.size, imageFormats.get(extension)), extension };
-  }
-  if (!file.type.startsWith("image/") && !isHeic) {
-    throw new Error("Choose a gift photo in JPEG, PNG, WebP, GIF, AVIF, or HEIC format.");
-  }
-  const source = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = source;
-    try {
-      await image.decode();
-    } catch (error) {
-      if (!isHeic) throw error;
-      const { heicTo } = await import("./vendor/heic-to-1.6.7/heic-to.js");
-      const bitmap = await heicTo({ blob: file, type: "bitmap" });
-      try {
-        return await resizedJpeg(bitmap);
-      } finally {
-        bitmap.close();
-      }
-    }
-    return await resizedJpeg(image);
-  } catch {
-    throw new Error("This browser could not open that photo. Export it as JPEG and try again.");
-  } finally {
-    URL.revokeObjectURL(source);
-  }
 }
 
 function render() {
@@ -397,10 +318,12 @@ submitForm.addEventListener("submit", event => {
     const file = giftInput.files[0];
     if (!pendingGift || pendingGift.file !== file) {
       const { photoFile, extension } = await prepareImage(file);
-      const imageUrl = await uploadPhoto(photoFile, `${room.access.namespace}_${randomId()}.${extension}`);
-      pendingGift = { file, imageUrl };
+      const upload = await uploadPhoto(photoFile, `${room.access.namespace}_${randomId()}.${extension}`, () => {
+        notify("Oops, a reindeer dropped your present. Sending it with another reindeer…", true);
+      });
+      pendingGift = { file, upload };
     }
-    await submitPresent(room.access, keyphrase, pendingGift.imageUrl);
+    await submitPresent(room.access, keyphrase, pendingGift.upload.url);
     returnToLobby();
     notify("You have successfully put the present under the tree");
   });

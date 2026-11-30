@@ -1,3 +1,5 @@
+import { isPhotoUrl } from "./secret-santa-images.js";
+
 const mantleOrigin = "https://mantledb.sh";
 const mantleApi = `${mantleOrigin}/v2`;
 const aliasApi = "https://is.gd/";
@@ -6,8 +8,6 @@ const maxPresents = 60;
 const drawMethods = new Set(["circle", "shuffle", "swap"]);
 const roomAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const roomCodePattern = /^[A-Z0-9]{12}$/;
-const photoExtensions = "jpe?g|png|webp|gif|avif";
-export const photoUrlPattern = new RegExp(`^https://litter\\.catbox\\.moe/[a-z0-9]{6,16}\\.(?:${photoExtensions})$`, "i");
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -272,7 +272,7 @@ export async function readRoom(access, knownState) {
       (state.draw_method !== undefined && !drawMethods.has(state.draw_method)) ||
       !Array.isArray(state.presents) || state.presents.length > maxPresents ||
       !state.presents.every((gift, index) => gift?.index === index && typeof gift.keyphrase === "string" &&
-        typeof gift.litterbox_image_url === "string" && photoUrlPattern.test(gift.litterbox_image_url))) {
+        isPhotoUrl(gift.litterbox_image_url))) {
     throw new Error("The room file is invalid.");
   }
   await rejectExpiredRoom(access, state);
@@ -292,9 +292,9 @@ export async function submitPresent(access, keyphrase, imageUrl) {
   if (previous?.litterbox_image_url === imageUrl) return state;
   if (previous) throw new Error("That keyphrase is already in use. Choose a different one.");
   if (state.presents.length >= maxPresents) throw new Error("This room has reached its gift limit.");
-  if (!photoUrlPattern.test(imageUrl)) throw new Error("Choose a valid Litterbox photo.");
+  if (!isPhotoUrl(imageUrl)) throw new Error("Choose a valid gift photo.");
   if (state.presents.some(gift => gift.litterbox_image_url === imageUrl)) {
-    throw new Error("Litterbox returned the same photo link as another gift. Choose a different photo.");
+    throw new Error("That photo link is already under the tree. Choose a different photo.");
   }
   state.presents.push({ index: state.presents.length, keyphrase: hash, litterbox_image_url: imageUrl });
   await saveRoom(access, state);
