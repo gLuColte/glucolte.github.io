@@ -1,0 +1,13 @@
+heic-to 1.6.7 by Hopper Gee
+
+This is the unmodified dist/csp/heic-to.js module from the heic-to 1.6.7 npm package.
+Its license is included in LICENSE.txt and COPYING.GPLv3.txt.
+
+Package and source
+https://registry.npmjs.org/heic-to/-/heic-to-1.6.7.tgz
+https://github.com/hoppergee/heic-to/tree/v1.6.7
+
+The module includes libheif 1.23.7. Its source is available at
+https://github.com/strukturag/libheif/tree/v1.23.7
+
+Build instructions for this bundle are available in the heic-to source repository.

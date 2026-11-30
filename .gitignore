@@ -6,3 +6,9 @@ Screenshot*.png
 
 # Local practice-exam walkthroughs and generation prompts
 /udemey_exam_review/
+
+# Generated site and local tool caches
+/_site/
+/.jekyll-cache/
+/.jekyll-metadata
+/.wrangler/
