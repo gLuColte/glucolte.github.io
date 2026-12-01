@@ -89,10 +89,14 @@ function render() {
 
   const { access, state } = room;
   $("room-code").textContent = access.code;
-  const count = t(state.presents.length === 1 ? "{count} gift submitted." : "{count} gifts submitted.")
-    .replace("{count}", state.presents.length.toLocaleString(languagePicker.value));
+  const presentCount = state.presents.length;
+  const formattedCount = presentCount.toLocaleString(languagePicker.value);
+  const count = t(presentCount === 1 ? "{count} gift submitted." : "{count} gifts submitted.")
+    .replace("{count}", formattedCount);
   const status = t(state.present_ready ? "The vault is unlocked." : "Please wait for the host to unlock the vault.");
   $("room-status").textContent = `${count} ${status}`;
+  $("admin-present-count").textContent = t(presentCount === 1 ? "{count} present submitted" : "{count} presents submitted")
+    .replace("{count}", formattedCount);
 
   if (state.present_ready && panel === "submit") panel = undefined;
   $("room-status").hidden = panel === "admin";

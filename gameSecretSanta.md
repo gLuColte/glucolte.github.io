@@ -97,6 +97,7 @@ permalink: /game/SecretSanta
     <form class="santa-room-form" id="admin-form" hidden>
       <label for="admin-code" data-i18n>Admin code</label>
       <input type="password" id="admin-code" name="adminCode" inputmode="numeric" maxlength="6" required autocomplete="off" spellcheck="false">
+      <p id="admin-present-count" class="santa-note santa-present-count"></p>
       <fieldset class="santa-methods" id="draw-methods">
         <legend data-i18n>Draw method</legend>
         <label class="santa-method">

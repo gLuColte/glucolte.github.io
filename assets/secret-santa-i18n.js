@@ -54,6 +54,8 @@ const translations = new Map([
   ["Room Code: {code}", ["房间码：{code}", "房間代碼：{code}", "ルームコード：{code}", "방 코드: {code}"]],
   ["{count} gift submitted.", ["已提交 {count} 份礼物。", "已提交 {count} 份禮物。", "プレゼントが{count}個届きました。", "선물 {count}개가 도착했어요."]],
   ["{count} gifts submitted.", ["已提交 {count} 份礼物。", "已提交 {count} 份禮物。", "プレゼントが{count}個届きました。", "선물 {count}개가 도착했어요."]],
+  ["{count} present submitted", ["已提交 {count} 份礼物", "已提交 {count} 份禮物", "プレゼントが{count}個届きました", "선물 {count}개가 도착했어요"]],
+  ["{count} presents submitted", ["已提交 {count} 份礼物", "已提交 {count} 份禮物", "プレゼントが{count}個届きました", "선물 {count}개가 도착했어요"]],
   ["Please wait for the host to unlock the vault.", ["请等待主持人解锁金库。", "請等待主持人解鎖金庫。", "ホストが金庫を開けるまでお待ちください。", "방장이 금고를 열 때까지 기다려 주세요."]],
   ["The vault is unlocked.", ["礼物金库已解锁。", "禮物金庫已解鎖。", "金庫が開きました。", "선물 금고가 열렸어요."]],
   ["Room invite copied!", ["已复制房间邀请！", "已複製房間邀請！", "招待をコピーしました！", "방 초대장을 복사했어요!"]],
